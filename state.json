@@ -24,6 +24,11 @@
   "season": 168,
   "seen": []
  },
+ "212191": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
  "212485": {
   "college": "",
   "season": 168,
@@ -89,6 +94,26 @@
   "season": 168,
   "seen": []
  },
+ "248252": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "248543": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "248598": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "249284": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
  "249739": {
   "college": "",
   "season": 168,
@@ -109,7 +134,17 @@
   "season": 168,
   "seen": []
  },
+ "250415": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
  "250757": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "251145": {
   "college": "",
   "season": 168,
   "seen": []
@@ -120,6 +155,11 @@
   "seen": []
  },
  "251316": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "251367": {
   "college": "",
   "season": 168,
   "seen": []
@@ -144,12 +184,167 @@
   "season": 168,
   "seen": []
  },
+ "252663": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "253323": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "253812": {
+  "college": "",
+  "season": 163,
+  "seen": [
+   "12/3/25 - 139 - Tyler Nguyen (Seneca Valley): W 1:02 (pin)",
+   "12/6/25 - 139 - Dominic Costa (Thomas Jefferson): W 1:15 (pin)",
+   "12/6/25 - 139 - Donovan Dunkin (Wheeling Park, WV): W 1:02 (pin)",
+   "12/6/25 - 139 - Sawyer King (Erie Cathedral Prep): W 1:43 (pin)",
+   "12/6/25 - 139 - Stephen Crawford (Belle Vernon): W 0:37 (pin)",
+   "12/10/25 - 139 - Daniel Smith (Connellsville): W 3:36 (pin)",
+   "12/13/25 - 139 - Jack Brest (Laurel): W 5:15 (pin)",
+   "12/13/25 - 139 - Zackery Pitassi (Mount Lebanon): W 18-2 (TF)",
+   "12/13/25 - 139 - Brendan Fitzgerald (Quaker Valley): W 0:20 (pin)",
+   "12/13/25 - 139 - C.J. Carrodus (Parkersburg High, WV): W 0:17 (pin)",
+   "12/13/25 - 139 - Camden Olson (Derry Area): W 7-2",
+   "12/13/25 - 139 - Cael Yanek (Moon): L 5-1",
+   "12/16/25 - 139 - Shaun Murphy Jr (North Hills): W 2:53 (pin)",
+   "12/19/25 - 139 - Tanner Clarkson (Bellefonte): W 0:35 (pin)",
+   "12/19/25 - 139 - Brady Deck (Hempfield): W 5:21 (pin)",
+   "12/20/25 - 139 - Trenden Willey (Chestnut Ridge): W 10-1 (major)",
+   "12/20/25 - 139 - Dalton Wenner (Cranberry): L 10-2 (major)",
+   "12/20/25 - 139 - Liam Diamond (Boyertown): W 4:31 (pin)",
+   "12/20/25 - 139 - Jacob Stewart (Burrell): L SV-1 3-0",
+   "12/29/25 - 139 - Colton Ward (Westmont Hilltop): W 1:34 (pin)",
+   "12/29/25 - 139 - Landyn Queer (Southmoreland): W 0:55 (pin)",
+   "12/29/25 - 139 - Max Kohser (Pine-Richland): W 5-1",
+   "12/30/25 - 139 - Carter Katus (Burgettstown): W 15-0 (TF)",
+   "12/30/25 - 139 - Griffin Tinsman (Marion Center): W 4-0",
+   "1/3/26 - 139 - Brayden Tooch (Moon): W 0:48 (pin)",
+   "1/3/26 - 139 - Jesse Fisher (New Castle): W 1:44 (pin)",
+   "1/3/26 - 139 - Connor McKinney (Beaver County Christian): W 17-2 2:08 (TF)",
+   "1/3/26 - 139 - Olympic Serrao (Mars): L 15-0 4:23 (TF)",
+   "1/7/26 - 145 - Lance Owens (Blackhawk): W 0:54 (pin)",
+   "1/9/26 - 139 - Dane McMillon (Peters Township): W 0:54 (pin)",
+   "1/9/26 - 139 - Brandt Hite (Altoona): W 1:52 (pin)",
+   "1/9/26 - 139 - Josh Perrino (Greenville): W 11-9",
+   "1/9/26 - 139 - Tanner Guenot (Bald Eagle Area): L 9-2",
+   "1/10/26 - 139 - Mason McDonald (General McLane): L 4-1 SV",
+   "1/14/26 - 139 - Ethan Chacon (Montour): W 0:48 (pin)",
+   "1/21/26 - 139 - Brayden Tooch (Moon): W 2:59 (pin)",
+   "1/28/26 - 139 - Jacob Wright (Trinity): L  (pin)",
+   "2/14/26 - 139 - Caleb Crawford (Bethel Park): W 10-2 (major)",
+   "2/14/26 - 139 - Peter Leventis (South Fayette): W 2:33 (pin)",
+   "2/14/26 - 139 - Collier Hartman (Canon-McMillan): L 18-3 3:44 (TF)",
+   "2/20/26 - 139 - Jackson Pollick (Kiski Area): W 5:41 (pin)",
+   "2/20/26 - 139 - Olympic Serrao (Mars): W 4-2",
+   "2/21/26 - 139 - Collier Hartman (Canon-McMillan): L 21-6 4:43 (TF)",
+   "2/21/26 - 139 - Daniel Smith (Connellsville): W 5-4",
+   "2/21/26 - 139 - Chase Smith (Franklin Regional): L 5-4",
+   "2/27/26 - 139 - Spranjal Gurung (Brashear): W 0:31 (pin)",
+   "2/27/26 - 139 - Jake Knable (Mifflin County): W 3:19 (pin)",
+   "2/28/26 - 139 - Collier Hartman (Canon-McMillan): L 9-6",
+   "2/28/26 - 139 - Chase Smith (Franklin Regional): L 7-1",
+   "2/28/26 - 139 - Olympic Serrao (Mars): W 6-5",
+   "3/5/26 - 139 - Tyler Detwiler (Palmyra): W 5-2",
+   "3/5/26 - 139 - Trey Wagner (Northampton): L 4-0",
+   "3/6/26 - 139 - Chase Smith (Franklin Regional): L 4-3"
+  ]
+ },
+ "253820": {
+  "college": "",
+  "season": 163,
+  "seen": [
+   "12/3/25 - 114 - Branson May (Seneca Valley): W 3:46 (pin)",
+   "12/6/25 - 114 - Chris Lippi (Thomas Jefferson): W 0:35 (pin)",
+   "12/6/25 - 114 - Bodie Cox (Wheeling Park, WV): W 1:10 (pin)",
+   "12/6/25 - 114 - Erie Cathedral Prep: W Forfeit",
+   "12/6/25 - 114 - Brayden Broadwater (Belle Vernon): W 10-2 (major)",
+   "12/10/25 - 114 - Connellsville: W Forfeit",
+   "12/13/25 - 114 - Laurel: W Forfeit",
+   "12/13/25 - 114 - Mount Lebanon: W Forfeit",
+   "12/13/25 - 114 - Quaker Valley: W Forfeit",
+   "12/13/25 - 114 - Austin Carrodus (Parkersburg High, WV): W 20-3 (TF)",
+   "12/13/25 - 114 - Patrick Bulger (Derry Area): W 4-1",
+   "12/13/25 - 114 - Hayden Seymour (Moon): W 7-1",
+   "12/16/25 - 114 - Giovanni Polito (North Hills): W 3:14 (pin)",
+   "12/19/25 - 114 - Cade Strauss (Northampton): W TB-1 7-6",
+   "12/20/25 - 114 - Braden Todora (Parkland): L 13-1 (major)",
+   "12/20/25 - 114 - Logan Worth (Council Rock South): L 10-7",
+   "12/29/25 - 114 - Nicolai Tomasiello (River Valley): W 15-0 (TF)",
+   "12/29/25 - 114 - Luke Montgomery (Fox Chapel): W 17-2 (TF)",
+   "12/30/25 - 114 - Kael Kimmy (North East): W 4-0",
+   "12/30/25 - 114 - Bennett Ferraro (Pine-Richland): W 4-3",
+   "1/3/26 - 114 - Raymond Kohnen (Laurel): W 0:52 (pin)",
+   "1/3/26 - 114 - Ian Dilts (South Side Beaver): W 0:56 (pin)",
+   "1/3/26 - 114 - Hayden Seymour (Moon): W 12-3 (major)",
+   "1/7/26 - 114 - Trace Sherrill (Blackhawk): W 17-2 1:09 (TF)",
+   "1/9/26 - 107 - Evan McMann (Biddeford Thornton Academy, ME): W 18-0 3:02 (TF)",
+   "1/9/26 - 107 - Jyrus Lobeban (Hatboro-Horsham): W 0:34 (pin)",
+   "1/9/26 - 107 - Connor Ganley (Thomas Jefferson): W 0:50 (pin)",
+   "1/9/26 - 107 - Dominic Picciotti (Altoona): W 18-1 3:30 (TF)",
+   "1/10/26 - 107 - Luis Moya (Parkland): W 10-0 (major)",
+   "1/10/26 - 107 - Kooper Deputy (Chestnut Ridge): L 5:52 (pin)",
+   "1/14/26 - 114 - Parker Sedlock (Montour): W 1:08 (pin)",
+   "1/21/26 - 114 - Bryce Thomas (Moon): W 8-2",
+   "1/28/26 - 107 - Parker Jennings (Trinity): W 5-1 SV",
+   "2/14/26 - 107 - Bryce Thomas (Moon): W 4-2",
+   "2/14/26 - 107 - Lee Dreshman (Canon-McMillan): L 7-1",
+   "2/20/26 - 107 - Gavin Morris (Albert Gallatin): W 1:28 (pin)",
+   "2/20/26 - 107 - Joseph Synan (North Allegheny): W 11-0 (major)",
+   "2/21/26 - 107 - Parker Jennings (Trinity): W 11-0 (major)",
+   "2/21/26 - 107 - Lee Dreshman (Canon-McMillan): L 7-2",
+   "2/27/26 - 107 - Jax Brentzel (Penn-Trafford): W 15-0 3:10 (TF)",
+   "2/27/26 - 107 - Riley Smith (Seneca Valley): W 8-1",
+   "2/28/26 - 107 - Bryce Thomas (Moon): L 2-1",
+   "2/28/26 - 107 - Dominic Picciotti (Altoona): L 8-5",
+   "2/28/26 - 107 - Riley Smith (Seneca Valley): W 11-4",
+   "3/5/26 - 107 - Walker Martin (Conestoga): W 5-1",
+   "3/5/26 - 107 - Luis Moya (Parkland): W 1-0",
+   "3/6/26 - 107 - Parker Jennings (Trinity): W 6-3",
+   "3/6/26 - 107 - Jacob Carr (Sun Valley): L 10-0 (major)",
+   "3/7/26 - 107 - Shaefer Hoffman (Downingtown West): L 7-0",
+   "3/7/26 - 107 - Quinn Bagnell (Council Rock South): W 12-1 (major)"
+  ]
+ },
+ "255422": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
  "255472": {
   "college": "",
   "season": 168,
   "seen": []
  },
  "310095": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "311592": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "311640": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "311885": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "311888": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "312900": {
   "college": "",
   "season": 168,
   "seen": []
@@ -164,7 +359,22 @@
   "season": 168,
   "seen": []
  },
+ "314096": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
  "315362": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "315889": {
+  "college": "",
+  "season": 168,
+  "seen": []
+ },
+ "336659": {
   "college": "",
   "season": 168,
   "seen": []
