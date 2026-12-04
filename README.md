@@ -1,6 +1,6 @@
 # Email-Recruits
 
-Emails new match results from pa-wrestling.com for the recruits in `recruits.csv`. Runs every morning on GitHub Actions (`.github/workflows/daily.yml`); it can also be started by hand from the Actions tab.
+Emails new match results from pa-wrestling.com for the recruits in `recruits.csv`. Runs every morning around 9 AM Eastern on GitHub Actions (`.github/workflows/daily.yml`); it can also be started by hand from the Actions tab.
 
 ## Editing the roster
 
