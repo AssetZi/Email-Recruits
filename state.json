@@ -1,16 +1,6 @@
 {
- "193066": {
-  "college": "King's College",
-  "season": 163,
-  "seen": {}
- },
  "199729": {
   "college": "",
-  "season": 163,
-  "seen": {}
- },
- "199834": {
-  "college": "Slippery Rock",
   "season": 163,
   "seen": {}
  },
@@ -39,11 +29,6 @@
   "season": 163,
   "seen": {}
  },
- "213775": {
-  "college": "Stanford",
-  "season": 163,
-  "seen": {}
- },
  "213916": {
   "college": "",
   "season": 163,
@@ -56,11 +41,6 @@
  },
  "213935": {
   "college": "",
-  "season": 163,
-  "seen": {}
- },
- "213938": {
-  "college": "Davidson",
   "season": 163,
   "seen": {}
  },
@@ -81,16 +61,6 @@
   "season": 163,
   "seen": {}
  },
- "219600": {
-  "college": "Slippery Rock",
-  "season": 163,
-  "seen": {}
- },
- "220193": {
-  "college": "Pittsburgh",
-  "season": 163,
-  "seen": {}
- },
  "220426": {
   "college": "",
   "season": 163,
@@ -101,13 +71,6 @@
   "season": 163,
   "seen": {}
  },
- "220683": {
-  "college": "Slippery Rock",
-  "season": 163,
-  "seen": {
-   "419-1": 46
-  }
- },
  "220780": {
   "college": "",
   "season": 163,
@@ -115,26 +78,6 @@
  },
  "220823": {
   "college": "",
-  "season": 163,
-  "seen": {}
- },
- "221206": {
-  "college": "Seton Hill University",
-  "season": 163,
-  "seen": {}
- },
- "223553": {
-  "college": "Pittsburgh",
-  "season": 163,
-  "seen": {}
- },
- "224019": {
-  "college": "Bucknell",
-  "season": 163,
-  "seen": {}
- },
- "224673": {
-  "college": "Pittsburgh",
   "season": 163,
   "seen": {}
  },
