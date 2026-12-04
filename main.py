@@ -41,7 +41,7 @@ def get(url: str) -> BeautifulSoup:
             time.sleep(3)
 
 
-def check(profile_url: str, old: dict | None) -> tuple[list[str], dict]:
+def check(profile_url: str, old: dict | None, current: int = 0) -> tuple[list[str], dict]:
     """Return (lines for the email, new state) for one recruit."""
     profile = get(profile_url)
 
@@ -66,6 +66,9 @@ def check(profile_url: str, old: dict | None) -> tuple[list[str], dict]:
     # New = on the page now but not reported before. Compared by content, so rows the
     # site adds, removes or corrects out of order are still handled.
     seen = old["seen"] if old and old["season"] == season else []
+    if old is None and season < current:
+        # Newly added and the site has no page for him this season yet: don't email last season.
+        seen = matches
     unseen = Counter(matches) - Counter(seen)
     new = []
     for m in matches:
@@ -100,6 +103,7 @@ def main() -> int:
     with open(ROSTER, newline="") as f:
         roster = list(csv.DictReader(f))
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
+    current = max((v["season"] for v in state.values()), default=0)  # this season's id on the site
 
     sections: dict[str, list[str]] = {}
     failed = []
@@ -110,7 +114,7 @@ def main() -> int:
             group, url = r["group"].strip(), r["profile_url"].strip()
             athlete_id = re.search(r"[?&]id=(\d+)", url).group(1)
             on_roster.add(athlete_id)
-            lines, state[athlete_id] = check(url, state.get(athlete_id))
+            lines, state[athlete_id] = check(url, state.get(athlete_id), current)
         except Exception as e:
             print(f"FAILED {name}: {e}")
             failed.append(name)
