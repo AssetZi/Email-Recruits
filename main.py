@@ -89,17 +89,6 @@ def send_email(subject: str, body: str) -> None:
         smtp.send_message(msg)
 
 
-def telegram(text: str) -> None:
-    token, chat = os.environ.get("TELEGRAM_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
-    if not (token and chat):
-        return
-    try:
-        requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                      data={"chat_id": chat, "text": text}, timeout=20)
-    except requests.RequestException as e:
-        print(f"Telegram failed: {type(e).__name__}")
-
-
 def main() -> int:
     dry_run = "--dry-run" in sys.argv
     with open(ROSTER, newline="") as f:
@@ -123,26 +112,25 @@ def main() -> int:
         time.sleep(0.3)
 
     if failed and len(failed) == len(roster):
-        telegram("Recruit update FAILED: could not read any recruit pages")
-        return 1
+        print("Could not read any recruit pages.")
+        return 1  # fails the GitHub Actions run, which emails the repo owner
 
-    if sections:
-        order = sorted(sections, key=lambda g: (GROUP_ORDER.index(g) if g in GROUP_ORDER else 99, g))
-        body = "\n\n\n".join(
-            f"===== {g.upper()} =====\n\n" + "\n\n".join(sections[g]) for g in order
-        )
-        if failed:
-            body += "\n\n\nCould not check: " + ", ".join(failed)
+    parts = []
+    for g in sorted(sections, key=lambda g: (GROUP_ORDER.index(g) if g in GROUP_ORDER else 99, g)):
+        parts.append(f"===== {g.upper()} =====\n\n" + "\n\n".join(sections[g]))
+    if failed:
+        parts.append("Could not check: " + ", ".join(failed))
+
+    if not parts:
+        print("No new results; no email sent.")
+    else:
         subject = f"Recruit Update {date.today():%b} {date.today().day}"
+        body = "\n\n\n".join(parts)
         if dry_run:
             print(f"\n--- DRY RUN, not sent ---\nSubject: {subject}\n\n{body}")
             return 0
         send_email(subject, body)
-        telegram("Recruit email sent" + (f" ({len(failed)} could not be checked)" if failed else ""))
-    else:
-        print("No new results; no email sent.")
-        if failed:
-            telegram("Recruit update: could not check " + ", ".join(failed))
+        print("Email sent.")
 
     if not dry_run:
         STATE.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")

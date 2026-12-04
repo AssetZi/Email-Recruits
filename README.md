@@ -24,7 +24,6 @@ Set under Settings > Secrets and variables > Actions:
 - `EMAIL_SENDER`: Gmail address the email is sent from
 - `EMAIL_PASSWORD`: Gmail app password for that address
 - `EMAIL_RECEIVER`: address that gets the update
-- `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`: optional, for a "sent" or "failed" ping
 
 ## Running locally
 
