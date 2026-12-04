@@ -65,7 +65,8 @@ def check(profile_url: str, old: dict | None) -> tuple[list[str], dict]:
 
     # New = on the page now but not reported before. Compared by content, so rows the
     # site adds, removes or corrects out of order are still handled.
-    unseen = Counter(matches) - Counter(old["seen"] if old and old["season"] == season else [])
+    seen = old["seen"] if old and old["season"] == season else []
+    unseen = Counter(matches) - Counter(seen)
     lines = []
     for m in matches:
         if unseen[m] > 0:
@@ -73,10 +74,13 @@ def check(profile_url: str, old: dict | None) -> tuple[list[str], dict]:
             lines.append("  " + m)
 
     # Announce a commitment only when it changes, not the first time we see this recruit.
-    if old is not None and college and college != old.get("college", ""):
-        lines.insert(0, f"  ** Now listed as committed to {college} **")
+    if old is not None and college != old.get("college", ""):
+        note = f"Now listed as committed to {college}" if college else f"No longer listed as committed to {old['college']}"
+        lines.insert(0, f"  ** {note} **")
 
-    return lines, {"season": season, "seen": matches, "college": college}
+    # Add to what was seen rather than replace it, so a day when the site serves the
+    # page without its results table does not cause the whole season to be re-sent.
+    return lines, {"season": season, "seen": seen + [l.strip() for l in lines if not l.startswith("  **")], "college": college}
 
 
 def send_email(subject: str, body: str) -> None:
@@ -85,7 +89,7 @@ def send_email(subject: str, body: str) -> None:
     msg["To"] = os.environ["EMAIL_RECEIVER"]
     msg["Subject"] = subject
     msg.set_content(body)
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
         smtp.login(os.environ["EMAIL_SENDER"], os.environ["EMAIL_PASSWORD"])
         smtp.send_message(msg)
 
@@ -98,11 +102,13 @@ def main() -> int:
 
     sections: dict[str, list[str]] = {}
     failed = []
+    on_roster = set()
     for r in roster:
         name = (r.get("name") or "").strip() or f"roster row {r}"
         try:
             group, url = r["group"].strip(), r["profile_url"].strip()
             athlete_id = re.search(r"[?&]id=(\d+)", url).group(1)
+            on_roster.add(athlete_id)
             lines, state[athlete_id] = check(url, state.get(athlete_id))
         except Exception as e:
             print(f"FAILED {name}: {e}")
@@ -135,6 +141,7 @@ def main() -> int:
         print("Email sent.")
 
     if not dry_run:
+        state = {k: v for k, v in state.items() if k in on_roster}  # forget removed recruits
         STATE.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
     return 0
 
