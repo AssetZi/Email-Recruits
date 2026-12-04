@@ -15,7 +15,7 @@ group,name,profile_url
 - A commitment: change his `group` to `committed`. Graduated or no longer tracked: delete the row.
 - A newly added recruit gets his whole current season in the next email.
 
-`state.json` holds how many matches have been reported per recruit. The workflow updates it; don't edit it by hand.
+`state.json` holds the matches already reported for each recruit. The workflow updates it; don't edit it by hand.
 
 ## Secrets
 

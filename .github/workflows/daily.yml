@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency: recruit-update
 
@@ -33,3 +34,9 @@ jobs:
           git diff --cached --quiet || git commit -m "Update match counts"
           git pull --rebase
           git push
+      - name: Keep the schedule alive
+        # GitHub turns off scheduled workflows after 60 days without repo activity
+        # (the off-season). Re-enabling on every run resets that clock.
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/daily.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
