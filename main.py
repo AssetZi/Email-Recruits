@@ -67,11 +67,12 @@ def check(profile_url: str, old: dict | None) -> tuple[list[str], dict]:
     # site adds, removes or corrects out of order are still handled.
     seen = old["seen"] if old and old["season"] == season else []
     unseen = Counter(matches) - Counter(seen)
-    lines = []
+    new = []
     for m in matches:
         if unseen[m] > 0:
             unseen[m] -= 1
-            lines.append("  " + m)
+            new.append(m)
+    lines = ["  " + m for m in new]
 
     # Announce a commitment only when it changes, not the first time we see this recruit.
     if old is not None and college != old.get("college", ""):
@@ -80,7 +81,7 @@ def check(profile_url: str, old: dict | None) -> tuple[list[str], dict]:
 
     # Add to what was seen rather than replace it, so a day when the site serves the
     # page without its results table does not cause the whole season to be re-sent.
-    return lines, {"season": season, "seen": seen + [l.strip() for l in lines if not l.startswith("  **")], "college": college}
+    return lines, {"season": season, "seen": seen + new, "college": college}
 
 
 def send_email(subject: str, body: str) -> None:
@@ -141,7 +142,8 @@ def main() -> int:
         print("Email sent.")
 
     if not dry_run:
-        state = {k: v for k, v in state.items() if k in on_roster}  # forget removed recruits
+        if not failed:  # forget removed recruits, but not on a day a roster row was unreadable
+            state = {k: v for k, v in state.items() if k in on_roster}
         STATE.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
     return 0
 
