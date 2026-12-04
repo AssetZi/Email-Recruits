@@ -2,7 +2,7 @@ name: Daily recruit update
 
 on:
   schedule:
-    - cron: "47 10 * * *" # 5:47 AM Eastern (6:47 during daylight time)
+    - cron: "7 14 * * *" # 9:07 AM Eastern standard time (10:07 during daylight time); GitHub cron is UTC
   workflow_dispatch:
 
 permissions:
