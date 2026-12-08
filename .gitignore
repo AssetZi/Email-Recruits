@@ -11,3 +11,6 @@ __pycache__/
 
 # logs
 *.log
+
+# --dry-run output
+preview.html
