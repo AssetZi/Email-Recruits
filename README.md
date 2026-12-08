@@ -29,5 +29,5 @@ Set under Settings > Secrets and variables > Actions:
 
 ```
 pip install -r requirements.txt
-python main.py --dry-run   # prints the email, sends nothing, saves nothing
+python main.py --dry-run   # prints the email and saves its HTML version to preview.html; sends nothing
 ```

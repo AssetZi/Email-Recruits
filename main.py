@@ -5,6 +5,7 @@ Usage: python main.py [--dry-run]
 from __future__ import annotations
 
 import csv
+import html
 import json
 import os
 import re
@@ -23,6 +24,7 @@ from bs4 import BeautifulSoup
 ROOT = Path(__file__).parent
 ROSTER = ROOT / "recruits.csv"
 STATE = ROOT / "state.json"
+PREVIEW = ROOT / "preview.html"  # written by --dry-run
 SEASON_LINK = re.compile(r"athlete_stats_wrestling\.htm\?athleteid=\d+&seasonid=(\d+)")
 
 session = requests.Session()
@@ -41,8 +43,8 @@ def get(url: str) -> BeautifulSoup:
             time.sleep(3)
 
 
-def check(profile_url: str, old: dict | None, current: int = 0) -> tuple[list[str], dict]:
-    """Return (lines for the email, new state) for one recruit."""
+def check(profile_url: str, old: dict | None, current: int = 0) -> tuple[dict, dict]:
+    """Return (what to email, new state) for one recruit."""
     profile = get(profile_url)
 
     # Latest season's stats pages (more than one if he wrestled varsity + JV, or transferred).
@@ -56,12 +58,28 @@ def check(profile_url: str, old: dict | None, current: int = 0) -> tuple[list[st
     banner = profile.select_one("td.bioCollege b")
     college = banner.get_text(strip=True) if banner else ""
 
-    matches = []
+    matches = []  # the text reported and remembered for each match
+    details = []  # the same matches, with the links and extras the email shows
     for url in sorted(u for u, s in links.items() if s == season):
         for tr in get(url).select("table.statsTable tr"):
-            tds = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
-            if len(tds) >= 4:
-                matches.append(f"{tds[0]} - {tds[1]} - {tds[2]}: {tds[3]}")
+            cells = tr.find_all("td")
+            tds = [td.get_text(" ", strip=True) for td in cells]
+            if len(tds) < 4:
+                continue
+            matches.append(f"{tds[0]} - {tds[1]} - {tds[2]}: {tds[3]}")
+            event, opponent = cells[0].find("a", href=True), cells[2].find("a", href=True)
+            details.append({
+                "date": tds[0],
+                "weight": tds[1],
+                "opponent": tds[2],
+                "result": tds[3],
+                "event_url": urljoin(url, event["href"]) if event else "",
+                # The site links an opponent only if he has a profile (Pennsylvania schools).
+                "opponent_name": opponent.get_text(" ", strip=True) if opponent else "",
+                "opponent_url": urljoin(url, opponent["href"]) if opponent else "",
+                # The opponent's finishes in last season's postseason, one tournament per line on the site.
+                "postseason": ", ".join(cells[4].stripped_strings).replace(":,", ":") if len(cells) > 4 else "",
+            })
 
     # New = on the page now but not reported before. Compared by content, so rows the
     # site adds, removes or corrects out of order are still handled.
@@ -70,29 +88,112 @@ def check(profile_url: str, old: dict | None, current: int = 0) -> tuple[list[st
         # Newly added and the site has no page for him this season yet: don't email last season.
         seen = matches
     unseen = Counter(matches) - Counter(seen)
-    new = []
-    for m in matches:
+    new, new_details = [], []
+    for m, d in zip(matches, details):
         if unseen[m] > 0:
             unseen[m] -= 1
             new.append(m)
-    lines = ["  " + m for m in new]
+            new_details.append(d)
 
     # Announce a commitment only when it changes, not the first time we see this recruit.
+    note = ""
     if old is not None and college != old.get("college", ""):
         note = f"Now listed as committed to {college}" if college else f"No longer listed as committed to {old['college']}"
-        lines.insert(0, f"  ** {note} **")
 
+    report = {"url": profile_url, "note": note, "matches": new_details, "season_record": record(details)}
     # Add to what was seen rather than replace it, so a day when the site serves the
     # page without its results table does not cause the whole season to be re-sent.
-    return lines, {"season": season, "seen": seen + new, "college": college}
+    return report, {"season": season, "seen": seen + new, "college": college}
 
 
-def send_email(subject: str, body: str) -> None:
+def record(matches: list[dict]) -> str:
+    """Wins-losses, e.g. "3-1"."""
+    wins = sum(m["result"].startswith("W") for m in matches)
+    losses = sum(m["result"].startswith("L") for m in matches)
+    return f"{wins}-{losses}"
+
+
+def group_title(group: str) -> str:
+    return f"Class of {group}" if group.isdigit() else group.capitalize()
+
+
+def text_body(sections: dict[str, list[dict]], failed: list[str]) -> str:
+    """Plain-text version, shown by mail apps that don't display HTML."""
+    parts = []
+    for group, recruits in sections.items():
+        blocks = []
+        for r in recruits:
+            lines = [r["name"]]
+            if r["note"]:
+                lines.append(f"  ** {r['note']} **")
+            lines += [f"  {m['date']} - {m['weight']} - {m['opponent']}: {m['result']}" for m in r["matches"]]
+            blocks.append("\n".join(lines))
+        parts.append(f"===== {group_title(group).upper()} =====\n\n" + "\n\n".join(blocks))
+    if failed:
+        parts.append("Could not check: " + ", ".join(failed))
+    return "\n\n\n".join(parts)
+
+
+GREEN, RED, GREY = "#1a7f37", "#cf222e", "#6e7781"
+LINK = "color:#0969da;text-decoration:none"
+
+
+def html_body(sections: dict[str, list[dict]], failed: list[str], summary: str) -> str:
+    """One card per recruit: name and record on top, then a row per match with W/L colored."""
+    e = html.escape
+    out = [
+        '<div style="max-width:600px;margin:0 auto;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;'
+        'font-size:15px;line-height:1.4;color:#1f2328">',
+        f'<p style="margin:0 0 4px;color:{GREY}">{e(summary)}</p>',
+    ]
+    for group, recruits in sections.items():
+        out.append(
+            f'<h2 style="margin:22px 0 0;padding-bottom:4px;border-bottom:2px solid #1f2328;font-size:13px;'
+            f'letter-spacing:1px;text-transform:uppercase">{e(group_title(group))}</h2>'
+        )
+        for r in recruits:
+            weights = "/".join(dict.fromkeys(m["weight"] for m in r["matches"] if m["weight"]))
+            facts = [weights, f"<b>{record(r['matches'])}</b>" if r["matches"] else "", f"season {r['season_record']}"]
+            out.append(
+                f'<p style="margin:16px 0 4px"><a href="{e(r["url"])}" style="{LINK};font-size:17px;font-weight:bold">'
+                f'{e(r["name"])}</a> <span style="color:{GREY}">&nbsp;{" &middot; ".join(f for f in facts if f)}</span></p>'
+            )
+            if r["note"]:
+                out.append(f'<p style="margin:0 0 4px;padding:4px 8px;background:#fff8c5"><b>{e(r["note"])}</b></p>')
+            if not r["matches"]:
+                continue
+            out.append('<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:15px">')
+            for m in r["matches"]:
+                letter, _, score = m["result"].partition(" ")
+                color = {"W": GREEN, "L": RED}.get(letter, GREY)
+                if m["opponent_url"]:  # link just his name, as the site does; the school follows it
+                    rest = m["opponent"][len(m["opponent_name"]):] if m["opponent"].startswith(m["opponent_name"]) else ""
+                    opponent = f'<a href="{e(m["opponent_url"])}" style="{LINK}">{e(m["opponent_name"])}</a>{e(rest)}'
+                else:
+                    opponent = e(m["opponent"])
+                when = f'<a href="{e(m["event_url"])}" style="color:{GREY}">{e(m["date"])}</a>' if m["event_url"] else e(m["date"])
+                small = when + (f' &middot; last postseason: {e(m["postseason"])}' if m["postseason"] else "")
+                out.append(
+                    f'<tr><td style="width:24px;padding:5px 0;vertical-align:top;border-top:1px solid #eaeef2;'
+                    f'color:{color};font-weight:bold">{e(letter)}</td>'
+                    f'<td style="padding:5px 0;vertical-align:top;border-top:1px solid #eaeef2">'
+                    f'<span style="color:{color};font-weight:bold">{e(score)}</span> &nbsp;{opponent}'
+                    f'<br><span style="font-size:12px;color:{GREY}">{small}</span></td></tr>'
+                )
+            out.append("</table>")
+    if failed:
+        out.append(f'<p style="margin:22px 0 0;color:{RED}">Could not check: {e(", ".join(failed))}</p>')
+    out.append("</div>")
+    return "\n".join(out)
+
+
+def send_email(subject: str, body: str, body_html: str) -> None:
     msg = EmailMessage()
     msg["From"] = os.environ["EMAIL_SENDER"]
     msg["To"] = os.environ["EMAIL_RECEIVER"]
     msg["Subject"] = subject
     msg.set_content(body)
+    msg.add_alternative(body_html, subtype="html")
     with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
         smtp.login(os.environ["EMAIL_SENDER"], os.environ["EMAIL_PASSWORD"])
         smtp.send_message(msg)
@@ -105,7 +206,7 @@ def main() -> int:
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     current = max((v["season"] for v in state.values()), default=0)  # this season's id on the site
 
-    sections: dict[str, list[str]] = {}
+    sections: dict[str, list[dict]] = {}
     failed = []
     on_roster = set()
     for r in roster:
@@ -114,35 +215,37 @@ def main() -> int:
             group, url = r["group"].strip(), r["profile_url"].strip()
             athlete_id = re.search(r"[?&]id=(\d+)", url).group(1)
             on_roster.add(athlete_id)
-            lines, state[athlete_id] = check(url, state.get(athlete_id), current)
+            report, state[athlete_id] = check(url, state.get(athlete_id), current)
         except Exception as e:
             print(f"FAILED {name}: {e}")
             failed.append(name)
             continue
-        print(f"{name}: {len(lines)} new")
-        if lines:
-            sections.setdefault(group, []).append("\n".join([name, *lines]))
+        print(f"{name}: {len(report['matches'])} new")
+        if report["matches"] or report["note"]:
+            sections.setdefault(group, []).append({"name": name, **report})
         time.sleep(0.3)
 
     if failed and len(failed) == len(roster):
         print("Could not read any recruit pages.")
         return 1  # shows as a failed run in GitHub Actions
 
-    parts = []
-    for g in sorted(sections, key=lambda g: (g != "committed", g)):  # committed first, then by class
-        parts.append(f"===== {g.upper()} =====\n\n" + "\n\n".join(sections[g]))
-    if failed:
-        parts.append("Could not check: " + ", ".join(failed))
+    # Committed first, then by class.
+    sections = {g: sections[g] for g in sorted(sections, key=lambda g: (g != "committed", g))}
 
-    if not parts:
+    if not sections and not failed:
         print("No new results; no email sent.")
     else:
-        subject = f"Recruit Update {date.today():%b} {date.today().day}"
-        body = "\n\n\n".join(parts)
+        new = [m for recruits in sections.values() for r in recruits for m in r["matches"]]
+        wrestled = sum(bool(r["matches"]) for recruits in sections.values() for r in recruits)
+        summary = f"{wrestled} wrestled, {record(new)}" if new else "no new matches"
+        subject = f"Recruit Update {date.today():%b} {date.today().day}: {summary}"
+        body = text_body(sections, failed)
+        body_html = html_body(sections, failed, summary[0].upper() + summary[1:])
         if dry_run:
-            print(f"\n--- DRY RUN, not sent ---\nSubject: {subject}\n\n{body}")
+            PREVIEW.write_text(body_html)
+            print(f"\n--- DRY RUN, not sent (HTML version saved to {PREVIEW.name}) ---\nSubject: {subject}\n\n{body}")
             return 0
-        send_email(subject, body)
+        send_email(subject, body, body_html)
         print("Email sent.")
 
     if not dry_run:
