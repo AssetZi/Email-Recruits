@@ -162,7 +162,12 @@
  "248252": {
   "college": "",
   "season": 168,
-  "seen": []
+  "seen": [
+   "12/5/26 - 175 - Raudel Santana (Parkersburg South, WV): W 0:44 (pin)",
+   "12/5/26 - 175 - Jakobi Keys (Brownsburg , IN): W 0:46 (pin)",
+   "12/5/26 - 175 - Jakob Hoke (Graham, OH): L 12-4 (major)",
+   "12/5/26 - 175 - Khary McCall (Springboro, OH): W 11-9"
+  ]
  },
  "248543": {
   "college": "",
@@ -282,7 +287,8 @@
    "12/5/26 - 139 - Parker McKillip (Brookville): W 13-5 (major)",
    "12/5/26 - 139 - Bryson Galloway (North East): L 11-7",
    "12/5/26 - 139 - Casey Kincaid (Greenville): W 20-4 (TF)",
-   "12/5/26 - 139 - Kaden Motter (Meadville): W 1:35 (pin)"
+   "12/5/26 - 139 - Kaden Motter (Meadville): W 1:35 (pin)",
+   "12/5/26 - 139 - Westen Bromley (Slippery Rock): W 2:00 (pin)"
   ]
  },
  "251864": {
@@ -366,7 +372,9 @@
  "255472": {
   "college": "",
   "season": 168,
-  "seen": []
+  "seen": [
+   "12/4/26 - 152 - Travis Childress (Warren): W 1:07 (pin)"
+  ]
  },
  "310095": {
   "college": "",
@@ -427,6 +435,30 @@
   "college": "",
   "season": 168,
   "seen": []
+ },
+ "313785": {
+  "college": "",
+  "season": 168,
+  "seen": [
+   "12/4/26 - 139 - Dylan Bateman (Derry Area): W 9-4",
+   "12/5/26 - 139 - Myles Hoover (North Allegheny): L 5-4",
+   "12/5/26 - 139 - Luke Garman (Central Mountain): W 11-0 1:40 (pin)",
+   "12/5/26 - 139 - Tanner Milburn (Easton): W 1-0",
+   "12/5/26 - 139 - Jacksin Smith (Halifax): L 7-4",
+   "12/5/26 - 139 - Myles Hoover (North Allegheny): W 6-5"
+  ]
+ },
+ "313790": {
+  "college": "",
+  "season": 168,
+  "seen": [
+   "12/4/26 - 139 - Aaden Schiefer (Central York): W 21-1 4:28 (TF)",
+   "12/4/26 - 139 - Luke Garman (Central Mountain): W 18-3 5:16 (TF)",
+   "12/5/26 - 139 - Gabe Benyo (Hazleton Area): L 2-1",
+   "12/5/26 - 139 - Dylan Bateman (Derry Area): W 7-4 3:00 (pin)",
+   "12/5/26 - 139 - Jack Famularo (Easton): L 1-0",
+   "12/5/26 - 139 - Gabriel Fisher (Jersey Shore): W 19-3 4:20 (TF)"
+  ]
  },
  "314096": {
   "college": "",
