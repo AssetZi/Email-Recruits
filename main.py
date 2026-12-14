@@ -208,6 +208,7 @@ def main() -> int:
 
     sections: dict[str, list[dict]] = {}
     failed = []
+    last_error = None
     on_roster = set()
     for r in roster:
         name = (r.get("name") or "").strip() or f"roster row {r}"
@@ -218,6 +219,7 @@ def main() -> int:
             report, state[athlete_id] = check(url, state.get(athlete_id), current)
         except Exception as e:
             print(f"FAILED {name}: {e}")
+            last_error = e
             failed.append(name)
             continue
         print(f"{name}: {len(report['matches'])} new")
@@ -227,6 +229,16 @@ def main() -> int:
 
     if failed and len(failed) == len(roster):
         print("Could not read any recruit pages.")
+        if not dry_run:
+            # Say so by email: otherwise a block by the site looks the same as a quiet day.
+            body = (
+                f"None of the {len(roster)} recruit pages could be read today, so there is no update.\n\n"
+                f"Last error: {last_error}\n\n"
+                "A 403 means the site is blocking the script (bot protection); "
+                "a timeout or connection error usually means the site is down."
+            )
+            send_email("Recruit Update: Couldn't reach pa-wrestling.com", body, f"<pre>{html.escape(body)}</pre>")
+            print("Email sent.")
         return 1  # shows as a failed run in GitHub Actions
 
     # Committed first, then by class.
