@@ -1,6 +1,9 @@
-"""Email new pa-wrestling.com match results for the recruits in recruits.csv.
+"""Email new FloWrestling match results for the recruits in recruits.csv.
 
 Usage: python main.py [--dry-run]
+
+Flo shows a wrestler's two newest events to everyone and locks the older ones for
+subscribers. A daily check only needs the newest, so no login is used.
 """
 from __future__ import annotations
 
@@ -12,98 +15,133 @@ import re
 import smtplib
 import sys
 import time
-from collections import Counter
-from datetime import date
+from datetime import date, datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
-from urllib.parse import urljoin
+from zoneinfo import ZoneInfo
 
 import requests
-from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).parent
 ROSTER = ROOT / "recruits.csv"
 STATE = ROOT / "state.json"
 PREVIEW = ROOT / "preview.html"  # written by --dry-run
-SEASON_LINK = re.compile(r"athlete_stats_wrestling\.htm\?athleteid=\d+&seasonid=(\d+)")
+SITE = "https://www.flowrestling.org"
+PERSON = re.compile(r"flowrestling\.org/people/(([A-Za-z0-9]+)[^/?#\s]*)")
+EASTERN = ZoneInfo("America/New_York")
+FIRST_LOOK_DAYS = 7  # a newly added recruit gets only his matches from the last week
+WIN_TYPES = {"F": "Fall", "DEC": "Dec", "MD": "Maj", "TF": "Tech", "FOR": "Forfeit", "FF": "Forfeit",
+             "DEF": "Default", "INJ": "Inj. default", "DQ": "DQ", "MFF": "Med. forfeit"}
 
 session = requests.Session()
-session.headers["User-Agent"] = "Mozilla/5.0 (recruit-results-check)"
+session.headers["User-Agent"] = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+)
+use_firecrawl = False  # set once Flo refuses a direct request; the rest of the run goes through Firecrawl
 
 
-def get(url: str) -> BeautifulSoup:
-    for attempt in (1, 2):
+def fetch(url: str) -> str:
+    """The page's HTML: straight from Flo, or through Firecrawl once Flo has refused us."""
+    global use_firecrawl
+    key = os.environ.get("FIRECRAWL_API_KEY", "")
+    if not use_firecrawl:
         try:
-            r = session.get(url, timeout=20)
+            r = session.get(url, timeout=30)
             r.raise_for_status()
-            return BeautifulSoup(r.content, "html.parser")  # bytes: the page declares UTF-8 only in a meta tag
-        except requests.RequestException:
-            if attempt == 2:
+            return r.text
+        except requests.RequestException as e:
+            if not key:
                 raise
-            time.sleep(3)
+            print(f"Direct request failed ({e}); using Firecrawl for the rest of this run.")
+            use_firecrawl = True
+    r = requests.post(
+        "https://api.firecrawl.dev/v2/scrape",
+        headers={"Authorization": f"Bearer {key}"},
+        json={"url": url, "formats": ["rawHtml"], "maxAge": 0},
+        timeout=120,
+    )
+    r.raise_for_status()
+    return r.json()["data"]["rawHtml"]
 
 
-def check(profile_url: str, old: dict | None, current: int = 0) -> tuple[dict, dict]:
+def results(page: str) -> dict:
+    """The results data Flo embeds in the page: {"athlete": ..., "events": [...], "peopleLinks": ...}."""
+    # The page is a Next.js app: its data arrives as JS string chunks that join into one stream.
+    chunks = re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', page)
+    stream = "".join(json.loads(c) for c in chunks)
+    start = re.search(r'\{"variant":"[^"]*","athlete":\{', stream)
+    if not start:
+        raise ValueError("no results data on the page")
+    return json.JSONDecoder().raw_decode(stream[start.start():])[0]
+
+
+def when(iso: str) -> date:
+    return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(EASTERN).date()
+
+
+def result_text(row: dict, clock: str | None) -> str:
+    """e.g. "W Tech 17-2", "L Dec 9-5", "W Fall 2:06"."""
+    letter = {"win": "W", "loss": "L"}.get(row.get("outcome"), "-")
+    label = row.get("winLabel") or ""
+    how = WIN_TYPES.get(label, label)
+    scores = [row["side1"].get("score"), row["side2"].get("score")]
+    if None not in scores:
+        how += f" {max(scores)}-{min(scores)}"
+    elif clock:
+        how += f" {clock}"
+    return f"{letter} {how}".strip()
+
+
+def check(url: str, old: dict | None, today: date) -> tuple[dict, dict]:
     """Return (what to email, new state) for one recruit."""
-    profile = get(profile_url)
+    data = results(fetch(url))
+    people = data.get("peopleLinks") or {}
+    seen = set(old["seen"]) if old else set()
+    seen_events = set(old["events"]) if old else set()
 
-    # Latest season's stats pages (more than one if he wrestled varsity + JV, or transferred).
-    links = {}
-    for a in profile.find_all("a", href=SEASON_LINK):
-        links[urljoin(profile_url, a["href"])] = int(SEASON_LINK.search(a["href"]).group(1))
-    if not links:
-        raise ValueError("no season stats links on profile page")
-    season = max(links.values())
-
-    banner = profile.select_one("td.bioCollege b")
-    college = banner.get_text(strip=True) if banner else ""
-
-    matches = []  # the text reported and remembered for each match
-    details = []  # the same matches, with the links and extras the email shows
-    for url in sorted(u for u, s in links.items() if s == season):
-        for tr in get(url).select("table.statsTable tr"):
-            cells = tr.find_all("td")
-            tds = [td.get_text(" ", strip=True) for td in cells]
-            if len(tds) < 4:
+    matches, locked = [], []
+    for ev in data.get("events") or []:
+        day = when(ev["date"])
+        if ev.get("isLocked"):
+            # Results we can't read. Worth a line only if the event is new since we started watching him.
+            if old is not None and ev["id"] not in seen_events and (today - day).days <= 30:
+                locked.append(f"{ev['name']} ({day:%b} {day.day})")
+            seen_events.add(ev["id"])
+            continue
+        seen_events.add(ev["id"])
+        meta = ev.get("boutMeta") or {}
+        for row in reversed(ev.get("rows") or []):  # the page lists newest first
+            if row["id"] in seen:
                 continue
-            matches.append(f"{tds[0]} - {tds[1]} - {tds[2]}: {tds[3]}")
-            event, opponent = cells[0].find("a", href=True), cells[2].find("a", href=True)
-            details.append({
-                "date": tds[0],
-                "weight": tds[1],
-                "opponent": tds[2],
-                "result": tds[3],
-                "event_url": urljoin(url, event["href"]) if event else "",
-                # The site links an opponent only if he has a profile (Pennsylvania schools).
-                "opponent_name": opponent.get_text(" ", strip=True) if opponent else "",
-                "opponent_url": urljoin(url, opponent["href"]) if opponent else "",
-                # The opponent's finishes in last season's postseason, one tournament per line on the site.
-                "postseason": ", ".join(cells[4].stripped_strings).replace(":,", ":") if len(cells) > 4 else "",
+            seen.add(row["id"])
+            bout = meta.get(row["id"]) or {}
+            bout_day = when(bout["date"]) if bout.get("date") else day
+            if old is None and (today - max(day, bout_day)).days > FIRST_LOOK_DAYS:
+                continue  # first look at him: remember his older matches without emailing them
+            opp = row["side2"]
+            matches.append({
+                "date": f"{bout_day:%b} {bout_day.day}",
+                "sort": (bout.get("date") or ev["date"]),
+                "event": ev["name"],
+                "event_url": SITE + ev["href"] if ev.get("href") else "",
+                "round": row.get("round") or "",
+                "weight": row.get("weightClass") or "",
+                "opponent": opp.get("name") or "",
+                "opponent_team": opp.get("teamAbbr") or "",
+                "opponent_url": SITE + people[opp["athleteId"]] if opp.get("athleteId") in people else "",
+                "result": result_text(row, bout.get("time")),
+                "placement": str(ev.get("placement") or ""),
             })
+    matches.sort(key=lambda m: m["sort"])
 
-    # New = on the page now but not reported before. Compared by content, so rows the
-    # site adds, removes or corrects out of order are still handled.
-    seen = old["seen"] if old and old["season"] == season else []
-    if old is None and season < current:
-        # Newly added and the site has no page for him this season yet: don't email last season.
-        seen = matches
-    unseen = Counter(matches) - Counter(seen)
-    new, new_details = [], []
-    for m, d in zip(matches, details):
-        if unseen[m] > 0:
-            unseen[m] -= 1
-            new.append(m)
-            new_details.append(d)
-
-    # Announce a commitment only when it changes, not the first time we see this recruit.
-    note = ""
-    if old is not None and college != old.get("college", ""):
-        note = f"Now listed as committed to {college}" if college else f"No longer listed as committed to {old['college']}"
-
-    report = {"url": profile_url, "note": note, "matches": new_details, "season_record": record(details)}
-    # Add to what was seen rather than replace it, so a day when the site serves the
-    # page without its results table does not cause the whole season to be re-sent.
-    return report, {"season": season, "seen": seen + new, "college": college}
+    name = data.get("athlete") or {}
+    report = {
+        "url": url.removesuffix("/results"),
+        "flo_name": f"{name.get('firstName', '')} {name.get('lastName', '')}".strip(),
+        "matches": matches,
+        "locked": locked,
+    }
+    return report, {"seen": sorted(seen), "events": sorted(seen_events)}
 
 
 def record(matches: list[dict]) -> str:
@@ -117,6 +155,16 @@ def group_title(group: str) -> str:
     return f"Class of {group}" if group.isdigit() else group.capitalize()
 
 
+def opponent_text(m: dict) -> str:
+    team = f" ({m['opponent_team']})" if m["opponent_team"] else ""
+    return (m["opponent"] + team) if m["opponent"] else (m["opponent_team"] or "Unknown")
+
+
+def where_text(m: dict) -> str:
+    parts = [m["date"], m["event"], m["round"], f"placed {m['placement']}" if m["placement"] else ""]
+    return " · ".join(p for p in parts if p)
+
+
 def text_body(sections: dict[str, list[dict]], failed: list[str]) -> str:
     """Plain-text version, shown by mail apps that don't display HTML."""
     parts = []
@@ -124,9 +172,8 @@ def text_body(sections: dict[str, list[dict]], failed: list[str]) -> str:
         blocks = []
         for r in recruits:
             lines = [r["name"]]
-            if r["note"]:
-                lines.append(f"  ** {r['note']} **")
-            lines += [f"  {m['date']} - {m['weight']} - {m['opponent']}: {m['result']}" for m in r["matches"]]
+            lines += [f"  {m['result']} - {m['weight']} - {opponent_text(m)} [{where_text(m)}]" for m in r["matches"]]
+            lines += [f"  Also wrestled, results locked on Flo: {x}" for x in r["locked"]]
             blocks.append("\n".join(lines))
         parts.append(f"===== {group_title(group).upper()} =====\n\n" + "\n\n".join(blocks))
     if failed:
@@ -153,34 +200,34 @@ def html_body(sections: dict[str, list[dict]], failed: list[str], summary: str) 
         )
         for r in recruits:
             weights = "/".join(dict.fromkeys(m["weight"] for m in r["matches"] if m["weight"]))
-            facts = [weights, f"<b>{record(r['matches'])}</b>" if r["matches"] else "", f"season {r['season_record']}"]
+            facts = [weights, f"<b>{record(r['matches'])}</b>" if r["matches"] else ""]
             out.append(
                 f'<p style="margin:16px 0 4px"><a href="{e(r["url"])}" style="{LINK};font-size:17px;font-weight:bold">'
                 f'{e(r["name"])}</a> <span style="color:{GREY}">&nbsp;{" &middot; ".join(f for f in facts if f)}</span></p>'
             )
-            if r["note"]:
-                out.append(f'<p style="margin:0 0 4px;padding:4px 8px;background:#fff8c5"><b>{e(r["note"])}</b></p>')
-            if not r["matches"]:
-                continue
-            out.append('<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:15px">')
-            for m in r["matches"]:
-                letter, _, score = m["result"].partition(" ")
-                color = {"W": GREEN, "L": RED}.get(letter, GREY)
-                if m["opponent_url"]:  # link just his name, as the site does; the school follows it
-                    rest = m["opponent"][len(m["opponent_name"]):] if m["opponent"].startswith(m["opponent_name"]) else ""
-                    opponent = f'<a href="{e(m["opponent_url"])}" style="{LINK}">{e(m["opponent_name"])}</a>{e(rest)}'
-                else:
-                    opponent = e(m["opponent"])
-                when = f'<a href="{e(m["event_url"])}" style="color:{GREY}">{e(m["date"])}</a>' if m["event_url"] else e(m["date"])
-                small = when + (f' &middot; last postseason: {e(m["postseason"])}' if m["postseason"] else "")
-                out.append(
-                    f'<tr><td style="width:24px;padding:5px 0;vertical-align:top;border-top:1px solid #eaeef2;'
-                    f'color:{color};font-weight:bold">{e(letter)}</td>'
-                    f'<td style="padding:5px 0;vertical-align:top;border-top:1px solid #eaeef2">'
-                    f'<span style="color:{color};font-weight:bold">{e(score)}</span> &nbsp;{opponent}'
-                    f'<br><span style="font-size:12px;color:{GREY}">{small}</span></td></tr>'
-                )
-            out.append("</table>")
+            if r["matches"]:
+                out.append('<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:15px">')
+                for m in r["matches"]:
+                    letter, _, how = m["result"].partition(" ")
+                    color = {"W": GREEN, "L": RED}.get(letter, GREY)
+                    team = f" ({e(m['opponent_team'])})" if m["opponent_team"] and m["opponent"] else ""
+                    if m["opponent_url"]:
+                        opponent = f'<a href="{e(m["opponent_url"])}" style="{LINK}">{e(m["opponent"])}</a>{team}'
+                    else:
+                        opponent = e(opponent_text(m))
+                    small = e(where_text(m))
+                    if m["event_url"]:
+                        small = f'<a href="{e(m["event_url"])}" style="color:{GREY}">{small}</a>'
+                    out.append(
+                        f'<tr><td style="width:24px;padding:5px 0;vertical-align:top;border-top:1px solid #eaeef2;'
+                        f'color:{color};font-weight:bold">{e(letter)}</td>'
+                        f'<td style="padding:5px 0;vertical-align:top;border-top:1px solid #eaeef2">'
+                        f'<span style="color:{color};font-weight:bold">{e(how)}</span> &nbsp;{opponent}'
+                        f'<br><span style="font-size:12px;color:{GREY}">{small}</span></td></tr>'
+                    )
+                out.append("</table>")
+            for x in r["locked"]:
+                out.append(f'<p style="margin:4px 0 0;font-size:12px;color:{GREY}">Also wrestled, results locked on Flo: {e(x)}</p>')
     if failed:
         out.append(f'<p style="margin:22px 0 0;color:{RED}">Could not check: {e(", ".join(failed))}</p>')
     out.append("</div>")
@@ -204,40 +251,56 @@ def main() -> int:
     with open(ROSTER, newline="") as f:
         roster = list(csv.DictReader(f))
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    current = max((v["season"] for v in state.values()), default=0)  # this season's id on the site
+    today = datetime.now(EASTERN).date()
 
     sections: dict[str, list[dict]] = {}
-    failed = []
+    failed, no_link = [], []
     last_error = None
     on_roster = set()
     for r in roster:
         name = (r.get("name") or "").strip() or f"roster row {r}"
+        links = list(dict.fromkeys(PERSON.findall(r.get("profile_url") or "")))  # more than one if Flo split him across profiles
+        if not links:
+            print(f"SKIPPED {name}: no Flo link")
+            no_link.append(name)
+            continue
+        on_roster.update(person_id for _, person_id in links)
         try:
-            group, url = r["group"].strip(), r["profile_url"].strip()
-            athlete_id = re.search(r"[?&]id=(\d+)", url).group(1)
-            on_roster.add(athlete_id)
-            report, state[athlete_id] = check(url, state.get(athlete_id), current)
+            group = r["group"].strip()
+            report, updates = None, {}
+            for slug, person_id in links:
+                part, updates[person_id] = check(f"{SITE}/people/{slug}/results", state.get(person_id), today)
+                if report is None:
+                    report = part  # the first link is the one his name points to in the email
+                else:
+                    report["matches"] = sorted(report["matches"] + part["matches"], key=lambda m: m["sort"])
+                    report["locked"] += part["locked"]
+                time.sleep(0.3)
+            state.update(updates)  # only once every profile of his was read
         except Exception as e:
             print(f"FAILED {name}: {e}")
             last_error = e
             failed.append(name)
             continue
-        print(f"{name}: {len(report['matches'])} new")
-        if report["matches"] or report["note"]:
+        flo_name = report["flo_name"]
+        mismatch = "" if name.split()[-1].lower() in flo_name.lower() else f"  (Flo calls this profile {flo_name!r}: check the link)"
+        print(f"{name}: {len(report['matches'])} new{mismatch}")
+        if report["matches"] or report["locked"]:
             sections.setdefault(group, []).append({"name": name, **report})
-        time.sleep(0.3)
 
-    if failed and len(failed) == len(roster):
+    checked = len(roster) - len(no_link)
+    if failed and len(failed) == checked:
         print("Could not read any recruit pages.")
         if not dry_run:
             # Say so by email: otherwise a block by the site looks the same as a quiet day.
             body = (
-                f"None of the {len(roster)} recruit pages could be read today, so there is no update.\n\n"
+                f"None of the {checked} recruit pages could be read today, so there is no update.\n\n"
                 f"Last error: {last_error}\n\n"
-                "A 403 means the site is blocking the script (bot protection); "
-                "a timeout or connection error usually means the site is down."
+                "A 403 means Flo is blocking the script. Adding a FIRECRAWL_API_KEY secret to the repo "
+                "makes the script read Flo through Firecrawl instead. "
+                "A timeout or connection error usually means the site is down."
             )
-            send_email("Recruit Update: Couldn't reach pa-wrestling.com", body, f"<pre>{html.escape(body)}</pre>")
+            send_email("Recruit Update: Couldn't reach FloWrestling", body, f"<pre>{html.escape(body)}</pre>")
             print("Email sent.")
         return 1  # shows as a failed run in GitHub Actions
 
@@ -250,7 +313,7 @@ def main() -> int:
         new = [m for recruits in sections.values() for r in recruits for m in r["matches"]]
         wrestled = sum(bool(r["matches"]) for recruits in sections.values() for r in recruits)
         summary = f"{wrestled} wrestled, {record(new)}" if new else "no new matches"
-        subject = f"Recruit Update {date.today():%b} {date.today().day}: {summary}"
+        subject = f"Recruit Update {today:%b} {today.day}: {summary}"
         body = text_body(sections, failed)
         body_html = html_body(sections, failed, summary[0].upper() + summary[1:])
         if dry_run:
