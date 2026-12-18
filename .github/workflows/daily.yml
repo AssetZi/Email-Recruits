@@ -1,8 +1,10 @@
-name: Daily recruit update
+name: Recruit update
 
 on:
   schedule:
-    - cron: "7 14 * * *" # 9:07 AM Eastern standard time (10:07 during daylight time); GitHub cron is UTC
+    # Wednesday, Friday and Sunday at 9:07 AM Eastern standard time (10:07 during daylight time); GitHub cron is UTC.
+    # Three runs a week keeps Firecrawl use near 800 credits a month, and Flo shows each wrestler's two newest events.
+    - cron: "7 14 * * 0,3,5"
   workflow_dispatch:
 
 permissions:

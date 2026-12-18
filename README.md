@@ -1,6 +1,6 @@
 # Email-Recruits
 
-Emails new match results from FloWrestling for the recruits in `recruits.csv`. Runs every morning around 9 AM Eastern on GitHub Actions (`.github/workflows/daily.yml`); it can also be started by hand from the Actions tab.
+Emails new match results from FloWrestling for the recruits in `recruits.csv`. Runs Wednesday, Friday and Sunday mornings around 9 AM Eastern on GitHub Actions (`.github/workflows/daily.yml`); it can also be started by hand from the Actions tab.
 
 ## Editing the roster
 
@@ -20,7 +20,7 @@ group,name,profile_url
 
 ## What Flo shows
 
-Without a login Flo shows a wrestler's two newest events in full and locks the older ones. The daily run reads those two, so no login is stored. If he wrestles a third event before the next run, the email names the event and says its results are locked.
+Without a login Flo shows a wrestler's two newest events in full and locks the older ones. Each run reads those two, so no login is stored. If he wrestles a third event before the next run, the email names the event and says its results are locked.
 
 ## Secrets
 
@@ -29,7 +29,7 @@ Set under Settings > Secrets and variables > Actions:
 - `EMAIL_SENDER`: Gmail address the email is sent from
 - `EMAIL_PASSWORD`: Gmail app password for that address
 - `EMAIL_RECEIVER`: address that gets the update
-- `FIRECRAWL_API_KEY` (optional): if Flo refuses a direct request, the script reads the pages through Firecrawl with this key, one credit per profile per day
+- `FIRECRAWL_API_KEY` (optional): if Flo refuses a direct request, the script reads the pages through Firecrawl with this key, one credit per profile per run (about 800 a month)
 
 ## Running locally
 

@@ -3,7 +3,7 @@
 Usage: python main.py [--dry-run]
 
 Flo shows a wrestler's two newest events to everyone and locks the older ones for
-subscribers. A daily check only needs the newest, so no login is used.
+subscribers. A check every two or three days only needs the newest, so no login is used.
 """
 from __future__ import annotations
 
@@ -34,17 +34,7 @@ WIN_TYPES = {"F": "Fall", "DEC": "Dec", "MD": "Maj", "TF": "Tech", "FOR": "Forfe
              "DEF": "Default", "INJ": "Inj. default", "DQ": "DQ", "MFF": "Med. forfeit"}
 
 session = requests.Session()
-session.headers.update({  # what a browser sends; Flo answers 406 to a bare script request
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
-                  "Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Upgrade-Insecure-Requests": "1",
-    "Sec-Fetch-Dest": "document",
-    "Sec-Fetch-Mode": "navigate",
-    "Sec-Fetch-Site": "none",
-    "Sec-Fetch-User": "?1",
-})
+session.headers["User-Agent"] = "Mozilla/5.0 (recruit-results-check)"
 use_firecrawl = False  # set once Flo refuses a direct request; the rest of the run goes through Firecrawl
 
 
