@@ -52,12 +52,19 @@ def fetch(url: str) -> str:
                 raise
             print(f"Direct request failed ({e}); using Firecrawl for the rest of this run.")
             use_firecrawl = True
-    r = requests.post(
-        "https://api.firecrawl.dev/v2/scrape",
-        headers={"Authorization": f"Bearer {key}"},
-        json={"url": url, "formats": ["rawHtml"], "maxAge": 0},
-        timeout=120,
-    )
+    for attempt in range(6):
+        r = requests.post(
+            "https://api.firecrawl.dev/v2/scrape",
+            headers={"Authorization": f"Bearer {key}"},
+            json={"url": url, "formats": ["rawHtml"], "maxAge": 0},
+            timeout=120,
+        )
+        if r.status_code != 429:
+            break
+        # Over the plan's requests-per-minute limit (10 on the smallest plan): wait for the minute to roll over.
+        wait = int(r.headers.get("Retry-After") or 0) or 20
+        print(f"Firecrawl rate limit; waiting {wait}s")
+        time.sleep(min(wait, 65))
     r.raise_for_status()
     return r.json()["data"]["rawHtml"]
 
@@ -158,8 +165,16 @@ def opponent_text(m: dict) -> str:
     return (m["opponent"] + team) if m["opponent"] else (m["opponent_team"] or "Unknown")
 
 
+def ordinal(place: str) -> str:
+    """ "2" -> "2nd"; anything that isn't a number is left alone."""
+    if not place.isdigit():
+        return place
+    n = int(place)
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
 def where_text(m: dict) -> str:
-    parts = [m["date"], m["event"], m["round"], f"placed {m['placement']}" if m["placement"] else ""]
+    parts = [m["date"], m["event"], m["round"], f"placed {ordinal(m['placement'])}" if m["placement"] else ""]
     return " · ".join(p for p in parts if p)
 
 
